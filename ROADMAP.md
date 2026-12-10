@@ -2,7 +2,7 @@
 
 ## Milestones
 
-- [ ] Freeze event ordering, integer-time cost model, JSONL schema and capacity semantics in a roadmap; implement validated trace loading, FIFO reference execution and CLI with hand-calculated timeline tests.
+- [x] Freeze event ordering, integer-time cost model, JSONL schema and capacity semantics in a roadmap; implement validated trace loading, FIFO reference execution and CLI with hand-calculated timeline tests.
 - [ ] Implement FIFO dynamic batching with max-wait dispatch and padded-token/request caps; verify simultaneous arrivals, exact capacity, idle gaps, deadlines, oversized requests and final partial batches against an independent small reference simulator.
 - [ ] Implement deterministic length buckets with bounded waiting and stable tie rules; add seeded differential/invariant tests for no loss/duplication, no early execution, serial worker exclusivity and capacity compliance. Implement per-request and aggregate JSON reports with exact metric fixtures and atomic output/error tests.
 - [ ] Publish reproducible short, mixed-length and bursty traces plus a dependency-free demo comparing policies; retain exact synthetic result JSON and interpretation, setup/architecture/limitations docs, and complete release review within ten development runs.
@@ -14,3 +14,19 @@
 - From a fresh checkout run a dependency-free demo on at least three contrasting traces and retain reproducible per-request/aggregate JSON; show at least one batching benefit and one padding or deadline tradeoff without promising universal improvement.
 - Review architecture, setup, deterministic replay and all documented metrics; every accepted request completes exactly once, reported quantiles/deadlines match independent fixtures, and zero release-blocking defects remain.
 - Synthetic model validation replaces hardware benchmarks for v1: no GPU/runtime inference is implemented, so GPU speed claims are inapplicable. Publish model assumptions and exact reproducible outputs; validate merged release tree and unused v1.0.0 tag through the controller.
+
+## Milestone 1 evidence and next work
+
+The model contract is frozen in docs/model.md. Validated bounded JSONL loading,
+integer padded-work cost calculation and the fifo-single serial baseline are
+implemented. Hand-calculated tests cover stable ties, busy/idle periods, exact
+deadline completion, misses, arrival at worker completion, empty input,
+zero-duration work and exact capacity. Validation tests cover malformed input,
+duplicate IDs/JSON fields, Unicode, bounds and infeasible requests; subprocess
+tests cover the CLI and whole-trace error reporting.
+
+examples/baseline.jsonl is a reproducible baseline fixture, not the final
+multi-policy demonstration. Milestone 2 must implement dynamic batching and an
+independent reference comparison. Milestone 3 adds buckets, aggregate metrics
+and atomic file reports. Milestone 4 retains comparative synthetic reports and
+completes release review. No release readiness is claimed.

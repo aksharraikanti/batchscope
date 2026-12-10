@@ -1,9 +1,35 @@
 # BatchScope
 
-Deterministic offline inference batching simulator with latency, padding and deadline tradeoff reports.
+A Python 3.9+ standard-library simulator for deterministic inference scheduling
+experiments. Times represent an explicit synthetic cost model.
 
-Build a Python 3.9+ standard-library CLI and library for deterministic discrete-event simulation of one serial inference worker over JSONL request traces. Requests have unique IDs, integer arrival times, prompt/output token counts and optional deadlines. Compare FIFO dynamic batching and length-bucket batching under maximum request count, padded-token capacity and maximum queue wait. Publish an explicit configurable synthetic cost model: batch overhead plus separate prompt and decode coefficients applied to padded token counts. Report per-request queue/completion latency, p50/p95/p99 with a documented quantile rule, deadline misses, batch utilization, padding waste and throughput. Reject invalid traces and infeasible requests deterministically; stable ties and bounded trace limits prevent ambiguous behavior. Rank 1 eligible option after reviewing existing distsys-lab (88) and localLLM (82), both controller-ineligible. Fits cloud/AI systems interests and adds scheduling tradeoffs beyond completed eval/CSV projects. Target 8-10 development runs over 2-3 weeks. Non-goals: real model inference, GPU or KV-cache simulation, network serving, distributed workers, preemption, API providers, learned policies and GPU performance claims.
+From a fresh checkout, no installation or dependencies are required:
 
-Run `python3 -m batchscope --version` from a checkout. See [ROADMAP.md](ROADMAP.md) for implementation milestones.
+```sh
+python3 -m batchscope --version
+python3 -m batchscope examples/baseline.jsonl
+python3 -m batchscope examples/baseline.jsonl --overhead 1 --prompt-cost 3 --decode-cost 4
+python3 -B -m unittest discover -s tests -v
+```
 
-Run the suite with `python3 -B -m unittest discover -s tests -v`.
+The current `fifo-single` policy executes one request at a time. The example
+starts requests at ticks 2, 8 and 20 and finishes at 8, 11 and 23 with default
+coefficients; the second request misses its deadline of 8. Output is one JSON
+object containing configuration and per-request arrival, start, finish, queue
+time, latency and deadline result. Errors go to stderr with exit status 2 and
+no partial JSON report. Output currently goes to stdout only.
+
+Trace fields: unique string `id`, nonnegative integer `arrival`, positive
+`prompt_tokens`, nonnegative `output_tokens`, optional nonnegative absolute
+`deadline`. Input may be unsorted; simultaneous arrivals retain input order.
+Malformed or infeasible requests reject the whole trace.
+
+CLI options: `--max-requests`, `--max-padded-tokens`, `--max-wait`,
+`--overhead`, `--prompt-cost`, `--decode-cost`. The single-request baseline
+does not intentionally wait; max-wait will govern future batching policies.
+
+See [the model specification](docs/model.md) for validation limits, capacity,
+cost equations and frozen future dispatch rules, and [ROADMAP.md](ROADMAP.md)
+for remaining work. Dynamic batching, buckets, aggregate metrics and comparative
+demos remain pending. This project performs no real model inference and makes
+no GPU speed claims.
