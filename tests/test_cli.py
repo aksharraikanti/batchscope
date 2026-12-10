@@ -10,3 +10,52 @@ class CommandLineTests(unittest.TestCase):
             check=True, capture_output=True, text=True,
         )
         self.assertRegex(result.stdout, r"^\d+\.\d+\.\d+\n$")
+
+
+class SimulationCliTests(unittest.TestCase):
+    def run_trace(self, contents, *args):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            trace = Path(directory) / "trace.jsonl"
+            trace.write_text(contents, encoding="utf-8")
+            return subprocess.run(
+                [sys.executable, "-B", "-m", "batchscope", str(trace), *args],
+                capture_output=True, text=True)
+
+    def test_exact_cli_report(self):
+        import json
+        result = self.run_trace(
+            '{"id":"x","arrival":4,"prompt_tokens":2,"output_tokens":1}',
+            "--overhead", "1", "--prompt-cost", "3", "--decode-cost", "4")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["policy"], "fifo-single")
+        self.assertEqual(report["requests"][0]["finish"], 15)
+        self.assertEqual(report["config"]["prompt_cost"], 3)
+
+    def test_invalid_trace_emits_no_partial_report(self):
+        result = self.run_trace(
+            '{"id":"x","arrival":0,"prompt_tokens":1,"output_tokens":0}\n{}')
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("line 2:", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_infeasible_and_invalid_options(self):
+        for args in (("--max-padded-tokens", "1"), ("--max-wait", "-1"),
+                     ("--policy", "unknown"), ("--overhead", "1.5")):
+            with self.subTest(args=args):
+                result = self.run_trace(
+                    '{"id":"x","arrival":0,"prompt_tokens":2,"output_tokens":0}',
+                    *args)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+
+    def test_missing_file(self):
+        result = subprocess.run(
+            [sys.executable, "-B", "-m", "batchscope", "/nonexistent/batchscope.jsonl"],
+            capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertNotIn("Traceback", result.stderr)
