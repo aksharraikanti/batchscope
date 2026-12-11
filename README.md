@@ -8,6 +8,7 @@ From a fresh checkout, no installation or dependencies are required:
 ```sh
 python3 -m batchscope --version
 python3 -m batchscope examples/baseline.jsonl
+python3 -m batchscope examples/baseline.jsonl --policy fifo-dynamic --max-wait 5
 python3 -m batchscope examples/baseline.jsonl --overhead 1 --prompt-cost 3 --decode-cost 4
 python3 -B -m unittest discover -s tests -v
 ```
@@ -26,10 +27,16 @@ Malformed or infeasible requests reject the whole trace.
 
 CLI options: `--max-requests`, `--max-padded-tokens`, `--max-wait`,
 `--overhead`, `--prompt-cost`, `--decode-cost`. The single-request baseline
-does not intentionally wait; max-wait will govern future batching policies.
+does not intentionally wait. Use `--policy fifo-dynamic` to enable FIFO prefix
+batching: dispatch on a full request count, a queued successor that cannot fit,
+or the oldest arrival plus max-wait. Final partial batches also wait. Worker
+occupancy can make queue time exceed max-wait; deadlines do not change priority.
+Dynamic reports add `batch_id` to each request and a `batches` array with IDs,
+start/finish ticks and padded-token counts. For three one-prompt-token requests arriving at 0, 3, 3, with max-requests 2
+and max-wait 5, batches execute at [3, 7] and [8, 11] under default costs.
+See the model for exact dispatch semantics.
 
 See [the model specification](docs/model.md) for validation limits, capacity,
 cost equations and frozen future dispatch rules, and [ROADMAP.md](ROADMAP.md)
-for remaining work. Dynamic batching, buckets, aggregate metrics and comparative
-demos remain pending. This project performs no real model inference and makes
+for remaining work. Buckets, aggregate metrics and comparative demos remain pending. This project performs no real model inference and makes
 no GPU speed claims.

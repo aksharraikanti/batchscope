@@ -59,3 +59,27 @@ class SimulationCliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertEqual(result.stdout, "")
         self.assertNotIn("Traceback", result.stderr)
+
+
+class DynamicCliTests(unittest.TestCase):
+    run_trace = SimulationCliTests.run_trace
+    def test_dynamic_batch_and_final_wait(self):
+        import json
+        trace = ('{"id":"a","arrival":0,"prompt_tokens":1,"output_tokens":0}\n'
+                 '{"id":"b","arrival":3,"prompt_tokens":1,"output_tokens":0}\n'
+                 '{"id":"c","arrival":3,"prompt_tokens":1,"output_tokens":0}\n')
+        result = self.run_trace(trace, "--policy", "fifo-dynamic", "--max-requests", "2", "--max-wait", "5")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["policy"], "fifo-dynamic")
+        self.assertEqual([(b["start"], b["finish"]) for b in report["batches"]], [(3, 7), (8, 11)])
+        self.assertEqual([r["batch_id"] for r in report["requests"]], [0, 0, 1])
+
+    def test_dynamic_late_infeasible_request_emits_nothing(self):
+        result = self.run_trace(
+            '{"id":"a","arrival":0,"prompt_tokens":1,"output_tokens":0}\n'
+            '{"id":"b","arrival":100,"prompt_tokens":20,"output_tokens":0}',
+            "--policy", "fifo-dynamic", "--max-padded-tokens", "10")
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("request exceeds", result.stderr)
