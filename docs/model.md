@@ -45,7 +45,7 @@ baseline. queue_time = start - arrival; latency = finish - arrival.
 A missed deadline means finish > deadline. Missing deadlines are reported null
 with deadline_missed=false.
 
-Frozen semantics for later batching milestones:
+Implemented FIFO dynamic batching and frozen bucket semantics:
 1. At each event timestamp, free the worker, then admit all arrivals at that time
    in physical input order, then dispatch if eligible.
 2. FIFO dynamic batching takes the maximal fitting FIFO prefix. It never skips a
@@ -63,9 +63,11 @@ Frozen semantics for later batching milestones:
 
 ## Report evolution and remaining scope
 
-Schema version 1 currently emits config and per-request baseline timeline JSON
-to stdout after all validation succeeds. No aggregate quantiles, batching
-policies, output-file writer or demo comparison are implemented yet. Later work
+Schema version 1 emits config and per-request timeline JSON to stdout after
+all validation succeeds. fifo-dynamic adds per-request batch_id and a batches
+array (zero-based batch_id, request_ids in stable FIFO order, start, finish,
+padded_tokens). The baseline schema is unchanged. No aggregate quantiles,
+bucket policy, output-file writer or demo comparison are implemented yet. Later work
 adds nearest-rank quantiles (ceil(p*n), with empty populations null), makespan
 from first arrival to last completion, request throughput per synthetic tick,
 batch capacity utilization and padding waste with explicit empty/zero rules.
@@ -73,3 +75,16 @@ File output will require atomic replacement and failure tests.
 
 v1 excludes real inference, GPUs, network serving, distributed workers,
 preemption, API providers, learned policies and hardware performance claims.
+
+## FIFO dynamic implementation
+
+The simulator sorts the validated bounded trace once and consumes a fitting
+prefix incrementally. It jumps to the next arrival, oldest wait expiration or
+worker completion instead of iterating over ticks. Each request joins one batch;
+prefix capacity uses running prompt/decode maxima. After sorting, scheduling
+is linear in the number of requests, with O(n) trace/report storage. Arrivals
+at wait expiration or completion are eligible before dispatch. Filling exactly
+the token cap alone does not trigger dispatch: wait for expiration or a queued
+successor that cannot fit (or the request-count cap). Deadlines are reported
+from completion and do not trigger early dispatch. A test-only tick reference
+rebuilds prefixes and computes costs independently on 300 seeded tiny traces.
