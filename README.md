@@ -18,7 +18,7 @@ starts requests at ticks 2, 8 and 20 and finishes at 8, 11 and 23 with default
 coefficients; the second request misses its deadline of 8. Output is one JSON
 object containing configuration and per-request arrival, start, finish, queue
 time, latency and deadline result. Errors go to stderr with exit status 2 and
-no partial JSON report. Output currently goes to stdout only.
+no partial JSON report. Use `--output report.json` for atomic file replacement; file mode emits no stdout.
 
 Trace fields: unique string `id`, nonnegative integer `arrival`, positive
 `prompt_tokens`, nonnegative `output_tokens`, optional nonnegative absolute
@@ -38,5 +38,16 @@ See the model for exact dispatch semantics.
 
 See [the model specification](docs/model.md) for validation limits, capacity,
 cost equations and frozen future dispatch rules, and [ROADMAP.md](ROADMAP.md)
-for remaining work. Buckets, aggregate metrics and comparative demos remain pending. This project performs no real model inference and makes
+for remaining work. Comparative demos and release review remain pending. This project performs no real model inference and makes
 no GPU speed claims.
+
+Use `--policy length-buckets` to group requests by the smallest enclosing
+power of two of total token length. The oldest bucket head wins; requests in
+the same bucket retain arrival/input order and use the same wait/capacity rules.
+Every CLI report includes nearest-rank latency p50/p95/p99, queue totals,
+deadline counts/misses, modeled throughput, padding waste and capacity utilization
+in `aggregate`. See the model specification for denominator and empty-input rules.
+
+```sh
+python3 -m batchscope examples/baseline.jsonl --policy length-buckets --output report.json
+```
