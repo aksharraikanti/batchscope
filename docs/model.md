@@ -61,17 +61,36 @@ Implemented FIFO dynamic batching and frozen bucket semantics:
    dispatch conditions. These rules prevent newer requests from overtaking
    expired heads indefinitely.
 
-## Report evolution and remaining scope
+## Reports
 
-Schema version 1 emits config and per-request timeline JSON to stdout after
-all validation succeeds. fifo-dynamic adds per-request batch_id and a batches
-array (zero-based batch_id, request_ids in stable FIFO order, start, finish,
-padded_tokens). The baseline schema is unchanged. No aggregate quantiles,
-bucket policy, output-file writer or demo comparison are implemented yet. Later work
-adds nearest-rank quantiles (ceil(p*n), with empty populations null), makespan
-from first arrival to last completion, request throughput per synthetic tick,
-batch capacity utilization and padding waste with explicit empty/zero rules.
-File output will require atomic replacement and failure tests.
+Schema version 1 retains per-request fields and adds an `aggregate` object for
+all CLI policies. The library's `summarize(report, requests, config)` computes
+these metrics separately from scheduling. Bucket and dynamic reports include
+`batch_id` on each request and batches with IDs, start, finish and padded tokens.
+Rows are in execution order; buckets can reorder globally, retaining FIFO order
+within each bucket. The fifo-single timeline schema remains unchanged.
+
+Latency p50/p95/p99 use nearest rank ceil(percent*n/100), without interpolation;
+empty populations give null. Queue time is summed. Deadline counts exclude
+missing deadlines; misses count finish > deadline. Makespan spans first arrival
+to last completion, including deliberate waiting and idle gaps; empty makespan
+is zero. Throughput is request count / makespan, null for zero makespan.
+Worker busy ticks sum batch durations. Actual tokens sum prompt plus output;
+padding waste is padded minus actual tokens, with fraction waste / padded.
+Request capacity utilization is n / (batch_count * max_requests); token capacity
+utilization is total padded / (batch_count * max_padded_tokens). These are
+capacity-weighted averages across batches, not time-weighted utilization.
+Empty utilization and zero-denominator fractions are null. Derived integer
+values are exact; ratios use JSON floating-point numbers, never NaN/infinity.
+
+Stdout receives complete JSON after validation. `--output PATH` instead writes a
+same-directory temporary file, flushes and fsyncs it, then atomically replaces
+PATH. Serialization, write, sync and replacement failures preserve an existing
+destination and remove the temporary file when filesystem cleanup succeeds.
+Parents must exist. Symlinks are replaced, not followed. Replacement creates a
+private regular file; old permissions are not retained. Atomic visibility does
+not guarantee directory durability after power loss. No report is sent to stdout
+in file mode. Errors use stderr and exit code 2.
 
 v1 excludes real inference, GPUs, network serving, distributed workers,
 preemption, API providers, learned policies and hardware performance claims.
@@ -88,3 +107,17 @@ the token cap alone does not trigger dispatch: wait for expiration or a queued
 successor that cannot fit (or the request-count cap). Deadlines are reported
 from completion and do not trigger early dispatch. A test-only tick reference
 rebuilds prefixes and computes costs independently on 300 seeded tiny traces.
+
+## Length-bucket implementation
+
+`length-buckets` uses the smallest power of two enclosing prompt+output tokens,
+including bucket 1 for one token. The oldest (arrival, physical input position)
+head wins across buckets; with a common max-wait this also prioritizes expired
+heads. A selected head cannot become younger than an incoming head while waiting.
+Only its bucket's fitting prefix can fill its batch. Other buckets do not trigger
+a padding-block dispatch. All arrivals at expiry/completion are admitted first.
+The worker jumps over time gaps and costs; max-wait bounds intentional waiting,
+not time spent behind running work. Zero-duration batches still consume requests.
+Queues consume each request once; admission events and dispatch each scan at most
+41 bucket heads, with O(n log n) sorting and O(n) report storage. A tick-by-tick
+reference independently rebuilds bucket prefixes on 300 seeded traces.

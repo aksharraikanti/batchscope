@@ -83,3 +83,34 @@ class DynamicCliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertEqual(result.stdout, "")
         self.assertIn("request exceeds", result.stderr)
+
+
+class BucketReportCliTests(unittest.TestCase):
+    def test_file_report_and_invalid_trace_preservation(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            trace = Path(directory) / 'trace.jsonl'
+            output = Path(directory) / 'out.json'
+            trace.write_text('{"id":"a","arrival":0,"prompt_tokens":1,"output_tokens":0}\n')
+            command = [sys.executable, '-B', '-m', 'batchscope', str(trace),
+                       '--policy', 'length-buckets', '--output', str(output)]
+            result = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, '')
+            report = json.loads(output.read_text())
+            self.assertEqual(report['policy'], 'length-buckets')
+            self.assertEqual(report['aggregate']['request_count'], 1)
+            self.assertEqual(report['requests'][0]['finish'], 13)
+            previous = output.read_bytes()
+            trace.write_text('{}')
+            result = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, '')
+            self.assertEqual(output.read_bytes(), previous)
+            trace.write_text('')
+            result = subprocess.run(command[:-1] + [directory], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertNotIn('Traceback', result.stderr)
+            self.assertFalse(any(p.name.startswith('.batchscope-') for p in Path(directory).iterdir()))
