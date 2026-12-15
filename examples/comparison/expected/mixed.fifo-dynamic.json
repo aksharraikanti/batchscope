@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "policy": "fifo-dynamic",
+  "time_unit": "synthetic_tick",
+  "config": {
+    "max_requests": 2,
+    "max_padded_tokens": 8,
+    "max_wait": 2,
+    "overhead": 2,
+    "prompt_cost": 1,
+    "decode_cost": 2
+  },
+  "requests": [
+    {"id": "a", "arrival": 0, "start": 0, "finish": 10, "queue_time": 0, "latency": 10, "deadline": null, "deadline_missed": false, "batch_id": 0},
+    {"id": "b", "arrival": 0, "start": 0, "finish": 10, "queue_time": 0, "latency": 10, "deadline": 9, "deadline_missed": true, "batch_id": 0},
+    {"id": "c", "arrival": 0, "start": 10, "finish": 20, "queue_time": 10, "latency": 20, "deadline": null, "deadline_missed": false, "batch_id": 1},
+    {"id": "d", "arrival": 0, "start": 10, "finish": 20, "queue_time": 10, "latency": 20, "deadline": 18, "deadline_missed": true, "batch_id": 1}
+  ],
+  "batches": [
+    {"batch_id": 0, "request_ids": ["a", "b"], "start": 0, "finish": 10, "padded_tokens": 8},
+    {"batch_id": 1, "request_ids": ["c", "d"], "start": 10, "finish": 20, "padded_tokens": 8}
+  ],
+  "aggregate": {
+    "request_count": 4,
+    "batch_count": 2,
+    "latency_p50": 10,
+    "latency_p95": 20,
+    "latency_p99": 20,
+    "queue_time_total": 20,
+    "deadline_count": 2,
+    "deadline_misses": 2,
+    "makespan": 20,
+    "throughput": 0.2,
+    "worker_busy_ticks": 20,
+    "padded_tokens": 16,
+    "actual_tokens": 10,
+    "padding_waste_tokens": 6,
+    "padding_waste_fraction": 0.375,
+    "request_capacity_utilization": 1.0,
+    "token_capacity_utilization": 1.0
+  }
+}
