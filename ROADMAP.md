@@ -55,3 +55,12 @@ replace failures, preserve existing output on serialization/validation errors,
 and verify temporary-file cleanup. CLI tests cover bucket file reports and errors.
 Comparative short/mixed/bursty demos, retained exact outputs, architecture release
 review and release evidence remain milestone 4; completion is not claimed.
+
+## Milestone 4 comparison and release evidence
+
+Three contrasting traces and nine hand-calculated full JSON reports are checked
+in under examples/comparison. The fresh-checkout replay invokes the public CLI
+for each trace and policy and verifies the complete output against those reports.
+The offline suite exercises the replay. The comparison guide explains the
+modeled makespan, padding and deadline results. Final review of the merged tree
+and the v1.0.0 release gate remain open.

@@ -38,8 +38,7 @@ See the model for exact dispatch semantics.
 
 See [the model specification](docs/model.md) for validation limits, capacity,
 cost equations and frozen future dispatch rules, and [ROADMAP.md](ROADMAP.md)
-for remaining work. Comparative demos and release review remain pending. This project performs no real model inference and makes
-no GPU speed claims.
+for release progress. The simulator models synthetic ticks without running inference.
 
 Use `--policy length-buckets` to group requests by the smallest enclosing
 power of two of total token length. The oldest bucket head wins; requests in
@@ -51,3 +50,12 @@ in `aggregate`. See the model specification for denominator and empty-input rule
 ```sh
 python3 -m batchscope examples/baseline.jsonl --policy length-buckets --output report.json
 ```
+
+Compare policies on short, mixed-length and bursty traces. The demo checks
+all nine full CLI reports before printing its results:
+
+```sh
+python3 -B examples/compare_policies.py
+```
+
+See [the comparison guide](docs/comparison.md) for expected results and tradeoffs.
