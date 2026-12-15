@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "policy": "fifo-single",
+  "time_unit": "synthetic_tick",
+  "config": {
+    "max_requests": 2,
+    "max_padded_tokens": 8,
+    "max_wait": 2,
+    "overhead": 2,
+    "prompt_cost": 1,
+    "decode_cost": 2
+  },
+  "requests": [
+    {"id": "a", "arrival": 0, "start": 0, "finish": 3, "queue_time": 0, "latency": 3, "deadline": null, "deadline_missed": false},
+    {"id": "b", "arrival": 0, "start": 3, "finish": 9, "queue_time": 3, "latency": 9, "deadline": 9, "deadline_missed": false},
+    {"id": "c", "arrival": 0, "start": 9, "finish": 12, "queue_time": 9, "latency": 12, "deadline": null, "deadline_missed": false},
+    {"id": "d", "arrival": 0, "start": 12, "finish": 18, "queue_time": 12, "latency": 18, "deadline": 18, "deadline_missed": false}
+  ],
+  "aggregate": {
+    "request_count": 4,
+    "batch_count": 4,
+    "latency_p50": 9,
+    "latency_p95": 18,
+    "latency_p99": 18,
+    "queue_time_total": 24,
+    "deadline_count": 2,
+    "deadline_misses": 0,
+    "makespan": 18,
+    "throughput": 0.2222222222222222,
+    "worker_busy_ticks": 18,
+    "padded_tokens": 10,
+    "actual_tokens": 10,
+    "padding_waste_tokens": 0,
+    "padding_waste_fraction": 0.0,
+    "request_capacity_utilization": 0.5,
+    "token_capacity_utilization": 0.3125
+  }
+}

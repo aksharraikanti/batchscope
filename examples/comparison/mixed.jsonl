@@ -1,0 +1,4 @@
+{"id":"a","arrival":0,"prompt_tokens":1,"output_tokens":0}
+{"id":"b","arrival":0,"prompt_tokens":4,"output_tokens":0,"deadline":9}
+{"id":"c","arrival":0,"prompt_tokens":1,"output_tokens":0}
+{"id":"d","arrival":0,"prompt_tokens":4,"output_tokens":0,"deadline":18}

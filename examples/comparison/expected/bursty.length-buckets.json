@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "policy": "length-buckets",
+  "time_unit": "synthetic_tick",
+  "config": {
+    "max_requests": 2,
+    "max_padded_tokens": 8,
+    "max_wait": 2,
+    "overhead": 2,
+    "prompt_cost": 1,
+    "decode_cost": 2
+  },
+  "requests": [
+    {"id": "a", "arrival": 0, "start": 0, "finish": 4, "queue_time": 0, "latency": 4, "deadline": null, "deadline_missed": false, "batch_id": 0},
+    {"id": "b", "arrival": 0, "start": 0, "finish": 4, "queue_time": 0, "latency": 4, "deadline": null, "deadline_missed": false, "batch_id": 0},
+    {"id": "c", "arrival": 0, "start": 4, "finish": 7, "queue_time": 4, "latency": 7, "deadline": 8, "deadline_missed": false, "batch_id": 1},
+    {"id": "d", "arrival": 20, "start": 22, "finish": 25, "queue_time": 2, "latency": 5, "deadline": 23, "deadline_missed": true, "batch_id": 2}
+  ],
+  "batches": [
+    {"batch_id": 0, "request_ids": ["a", "b"], "start": 0, "finish": 4, "padded_tokens": 2},
+    {"batch_id": 1, "request_ids": ["c"], "start": 4, "finish": 7, "padded_tokens": 1},
+    {"batch_id": 2, "request_ids": ["d"], "start": 22, "finish": 25, "padded_tokens": 1}
+  ],
+  "aggregate": {
+    "request_count": 4,
+    "batch_count": 3,
+    "latency_p50": 4,
+    "latency_p95": 7,
+    "latency_p99": 7,
+    "queue_time_total": 6,
+    "deadline_count": 2,
+    "deadline_misses": 1,
+    "makespan": 25,
+    "throughput": 0.16,
+    "worker_busy_ticks": 10,
+    "padded_tokens": 4,
+    "actual_tokens": 4,
+    "padding_waste_tokens": 0,
+    "padding_waste_fraction": 0.0,
+    "request_capacity_utilization": 0.6666666666666666,
+    "token_capacity_utilization": 0.16666666666666666
+  }
+}
