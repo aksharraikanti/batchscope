@@ -37,7 +37,7 @@ and max-wait 5, batches execute at [3, 7] and [8, 11] under default costs.
 See the model for exact dispatch semantics.
 
 See [the model specification](docs/model.md) for validation limits, capacity,
-cost equations and frozen future dispatch rules, and [ROADMAP.md](ROADMAP.md)
+cost equations and implemented dispatch rules, and [ROADMAP.md](ROADMAP.md)
 for release progress. The simulator models synthetic ticks without running inference.
 
 Use `--policy length-buckets` to group requests by the smallest enclosing

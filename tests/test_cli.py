@@ -9,7 +9,7 @@ class CommandLineTests(unittest.TestCase):
             [sys.executable, "-B", "-m", "batchscope", "--version"],
             check=True, capture_output=True, text=True,
         )
-        self.assertRegex(result.stdout, r"^\d+\.\d+\.\d+\n$")
+        self.assertEqual(result.stdout, "1.0.0\n")
 
 
 class SimulationCliTests(unittest.TestCase):
